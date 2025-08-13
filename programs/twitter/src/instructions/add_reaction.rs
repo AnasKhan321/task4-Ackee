@@ -16,15 +16,42 @@ use crate::errors::TwitterError;
 use crate::states::*;
 
 pub fn add_reaction(ctx: Context<AddReactionContext>, reaction: ReactionType) -> Result<()> {
-    // TODO: Implement add reaction functionality
-    todo!()
+    
+
+    match  reaction {
+        ReactionType::Like =>   {
+
+            let _r = ctx.accounts.tweet.likes.checked_add(1).unwrap() ; 
+            ctx.accounts.tweet.likes = ctx.accounts.tweet.likes.clone() + 1 ; 
+            ctx.accounts.tweet_reaction.reaction = ReactionType::Like   
+        } , 
+        ReactionType::Dislike => {
+            let _r = ctx.accounts.tweet.dislikes.checked_add(1).unwrap() ; 
+                 ctx.accounts.tweet.dislikes = ctx.accounts.tweet.dislikes.clone() + 1 ; 
+            ctx.accounts.tweet_reaction.reaction = ReactionType::Dislike 
+        }
+
+
+
+    }
+
+
+    ctx.accounts.tweet_reaction.bump = ctx.bumps.tweet_reaction ; 
+    ctx.accounts.tweet_reaction.parent_tweet  = ctx.accounts.tweet.key() ; 
+    ctx.accounts.tweet_reaction.reaction_author = ctx.accounts.reaction_author.key()  ; 
+
+    Ok(())
 }
 
 #[derive(Accounts)]
 pub struct AddReactionContext<'info> {
     // TODO: Add required account constraints
+    #[account(mut)]
     pub reaction_author: Signer<'info>,
+    #[account(init , payer = reaction_author  , space = 74 ,seeds=[TWEET_REACTION_SEED.as_bytes() , reaction_author.key().as_ref() , tweet.key().as_ref() ]  , 
+bump)]
     pub tweet_reaction: Account<'info, Reaction>,
+    #[account(mut)]
     pub tweet: Account<'info, Tweet>,
     pub system_program: Program<'info, System>,
 }

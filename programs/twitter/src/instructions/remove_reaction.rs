@@ -15,14 +15,33 @@ use crate::errors::TwitterError;
 use crate::states::*;
 
 pub fn remove_reaction(ctx: Context<RemoveReactionContext>) -> Result<()> {
-    // TODO: Implement remove reaction functionality
-    todo!()
+    
+
+    match  &ctx.accounts.tweet_reaction.reaction {
+        ReactionType::Like => {
+
+            ctx.accounts.tweet.likes = ctx.accounts.tweet.likes.clone() -1 ; 
+        } , 
+        ReactionType::Dislike => {
+            ctx.accounts.tweet.dislikes = ctx.accounts.tweet.dislikes.clone() -1 ; 
+
+        }
+    }
+
+    let  _r = ctx.accounts.tweet_reaction.close(ctx.accounts.reaction_author.to_account_info()); 
+
+    Ok(())
+
 }
 
 #[derive(Accounts)]
 pub struct RemoveReactionContext<'info> {
     // TODO: Add required account constraints
+
+     #[account(mut)]
     pub reaction_author: Signer<'info>,
+    #[account(mut , seeds =[TWEET_REACTION_SEED.as_bytes() , reaction_author.key().as_ref() , tweet.key().as_ref()]  , bump)]
     pub tweet_reaction: Account<'info, Reaction>,
+    #[account(mut)]
     pub tweet: Account<'info, Tweet>,
 }

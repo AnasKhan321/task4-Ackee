@@ -11,21 +11,35 @@
 ///-------------------------------------------------------------------------------
 
 use anchor_lang::prelude::*;
+use anchor_lang::solana_program::hash::hash;
 
 use crate::errors::TwitterError;
 use crate::states::*;
 
 pub fn add_comment(ctx: Context<AddCommentContext>, comment_content: String) -> Result<()> {
-    // TODO: Implement add comment functionality
-    todo!()
+    
+    require!(comment_content.len() <= 500 , TwitterError::CommentTooLong); 
+
+    ctx.accounts.comment.content = comment_content.clone(); 
+    ctx.accounts.comment.bump = ctx.bumps.comment; 
+    ctx.accounts.comment.comment_author = ctx.accounts.comment_author.key(); 
+    ctx.accounts.comment.parent_tweet = ctx.accounts.tweet.key(); 
+
+    Ok(())
 }
 
 #[derive(Accounts)]
 #[instruction(comment_content: String)]
 pub struct AddCommentContext<'info> {
-    // TODO: Add required account constraints
+    #[account(mut)]
     pub comment_author: Signer<'info>,
+    #[account(init , payer = comment_author , space = 600  , seeds=[   
+            COMMENT_SEED.as_bytes(),
+            comment_author.key().as_ref(),
+            &{hash(comment_content.as_bytes()).to_bytes()},
+            tweet.key().as_ref()]  , bump )]
     pub comment: Account<'info, Comment>,
+    #[account(mut)]
     pub tweet: Account<'info, Tweet>,
     pub system_program: Program<'info, System>,
 }
